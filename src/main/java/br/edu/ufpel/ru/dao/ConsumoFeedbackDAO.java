@@ -75,17 +75,44 @@ public class ConsumoFeedbackDAO {
         return itens;
     }
 
-    /** Registra a passagem pela catraca; o horário é preenchido pelo DEFAULT do banco. */
-    public int inserirConsumo(int idUsuario, int idCardapio) throws SQLException {
+    /** Lista os restaurantes que oferecem um cardápio específico (tabela oferece). */
+    public List<ComboItem> listarRestaurantesDoCardapioCombo(int idCardapio) throws SQLException {
         String sql = """
-            INSERT INTO consumo (id_usuario, id_cardapio)
-            VALUES (?, ?)
+            SELECT r.id_rest, r.nome
+            FROM oferece AS o
+            JOIN restaurante AS r ON r.id_rest = o.id_rest
+            WHERE o.id_cardapio = ?
+            ORDER BY r.nome
+            """;
+
+        List<ComboItem> itens = new ArrayList<>();
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idCardapio);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    itens.add(new ComboItem(
+                        rs.getInt("id_rest"),
+                        String.format("#%d — %s", rs.getInt("id_rest"), rs.getString("nome"))
+                    ));
+                }
+            }
+        }
+        return itens;
+    }
+
+    /** Registra a passagem pela catraca na unidade do RU escolhida; o horário é preenchido pelo DEFAULT do banco. */
+    public int inserirConsumo(int idUsuario, int idCardapio, int idRest) throws SQLException {
+        String sql = """
+            INSERT INTO consumo (id_usuario, id_cardapio, id_rest)
+            VALUES (?, ?, ?)
             RETURNING id_consumo
             """;
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idUsuario);
             ps.setInt(2, idCardapio);
+            ps.setInt(3, idRest);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
                     throw new SQLException("O PostgreSQL não retornou o ID do consumo criado.");
@@ -96,7 +123,7 @@ public class ConsumoFeedbackDAO {
     }
 
     /**
-     * Retorna cada entrada da catraca e, quando existe, seu feedback.
+     * Retorna cada entrada da catraca (com a unidade exata do RU) e, quando existe, seu feedback.
      * O LEFT JOIN mantém os consumos pendentes visíveis.
      */
     public List<Object[]> listarConsumosComFeedback() throws SQLException {
@@ -104,6 +131,7 @@ public class ConsumoFeedbackDAO {
             SELECT
                 c.id_consumo,
                 u.nome AS usuario,
+                r.nome AS restaurante,
                 ca.data AS data_cardapio,
                 ca.turno,
                 c.data_hora_entrada,
@@ -113,6 +141,7 @@ public class ConsumoFeedbackDAO {
             FROM consumo AS c
             JOIN usuario AS u ON u.id_usuario = c.id_usuario
             JOIN cardapio AS ca ON ca.id_cardapio = c.id_cardapio
+            JOIN restaurante AS r ON r.id_rest = c.id_rest
             LEFT JOIN feedback AS f ON f.id_consumo = c.id_consumo
             ORDER BY c.data_hora_entrada DESC, c.id_consumo DESC
             """;
@@ -125,6 +154,7 @@ public class ConsumoFeedbackDAO {
                 linhas.add(new Object[]{
                     rs.getInt("id_consumo"),
                     rs.getString("usuario"),
+                    rs.getString("restaurante"),
                     rs.getDate("data_cardapio").toString(),
                     rs.getString("turno"),
                     rs.getTimestamp("data_hora_entrada").toString(),

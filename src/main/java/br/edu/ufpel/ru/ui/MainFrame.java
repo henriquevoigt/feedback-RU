@@ -41,6 +41,14 @@ public class MainFrame extends JFrame {
         tabbedPane.addTab("2. Catraca e Avaliação (Aluno / Servidor)", painelConsumoFeedback);
         tabbedPane.addTab("3. Consultas e Relatórios Gerenciais", painelRelatorios);
 
+        tabbedPane.addChangeListener(e -> {
+            if (tabbedPane.getSelectedComponent() == painelCardapio) {
+                painelCardapio.recarregarTudo();
+            } else if (tabbedPane.getSelectedComponent() == painelConsumoFeedback) {
+                painelConsumoFeedback.recarregarTudo();
+            }
+        });
+
         add(tabbedPane, BorderLayout.CENTER);
 
         verificarConexaoSilenciosa();
@@ -79,6 +87,7 @@ public class MainFrame extends JFrame {
             lblStatusConexao.setText("Conectado: " + DatabaseConnection.getJdbcUrl());
             lblStatusConexao.setForeground(new Color(0, 128, 0));
             painelCardapio.recarregarTudo();
+            painelConsumoFeedback.recarregarTudo();
         } catch (SQLException ex) {
             lblStatusConexao.setText("Desconectado (" + DatabaseConnection.getHost() + ":" + DatabaseConnection.getPort() + ")");
             lblStatusConexao.setForeground(new Color(180, 0, 0));
@@ -90,6 +99,7 @@ public class MainFrame extends JFrame {
             lblStatusConexao.setText("Conectado: " + DatabaseConnection.getJdbcUrl());
             lblStatusConexao.setForeground(new Color(0, 128, 0));
             painelCardapio.recarregarTudo();
+            painelConsumoFeedback.recarregarTudo();
             JOptionPane.showMessageDialog(
                 this,
                 "Conexão estabelecida com sucesso em:\n" + DatabaseConnection.getJdbcUrl(),

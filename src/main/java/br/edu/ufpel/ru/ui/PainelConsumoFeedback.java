@@ -32,6 +32,7 @@ public class PainelConsumoFeedback extends JPanel {
 
     private final JComboBox<ComboItem> cbUsuario = new JComboBox<>();
     private final JComboBox<ComboItem> cbCardapio = new JComboBox<>();
+    private final JComboBox<ComboItem> cbRestaurante = new JComboBox<>();
     private final JComboBox<Integer> cbNota = new JComboBox<>(new Integer[]{1, 2, 3, 4, 5});
     private final JTextField txtIdConsumo = new JTextField(9);
     private final JTextArea txtComentario = new JTextArea(3, 24);
@@ -40,7 +41,7 @@ public class PainelConsumoFeedback extends JPanel {
     private final JButton btnTestarGatilho = new JButton("Testar gatilho");
 
     private final DefaultTableModel modelConsumos = new DefaultTableModel(
-        new Object[]{"ID consumo", "Usuário", "Data do cardápio", "Turno", "Entrada na catraca", "Nota", "Comentário", "Situação"},
+        new Object[]{"ID consumo", "Usuário", "Restaurante (RU)", "Data do cardápio", "Turno", "Entrada na catraca", "Nota", "Comentário", "Situação"},
         0
     ) {
         @Override
@@ -103,11 +104,17 @@ public class PainelConsumoFeedback extends JPanel {
         gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0;
         painel.add(new JLabel("Cardápio:"), gbc);
         gbc.gridx = 1; gbc.weightx = 1;
+        cbCardapio.addActionListener(e -> atualizarRestaurantesDoCardapioSelecionado());
         painel.add(cbCardapio, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0;
+        painel.add(new JLabel("Unidade do RU:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1;
+        painel.add(cbRestaurante, gbc);
 
         JButton btnRegistrar = new JButton("Registrar entrada");
         btnRegistrar.addActionListener(e -> registrarConsumo());
-        gbc.gridx = 1; gbc.gridy = 2; gbc.weightx = 0;
+        gbc.gridx = 1; gbc.gridy = 3; gbc.weightx = 0;
         gbc.anchor = GridBagConstraints.EAST;
         painel.add(btnRegistrar, gbc);
         return painel;
@@ -151,15 +158,16 @@ public class PainelConsumoFeedback extends JPanel {
 
     private JPanel criarTabela() {
         JPanel painel = new JPanel(new BorderLayout(4, 4));
-        painel.setBorder(BorderFactory.createTitledBorder("Histórico de entradas e avaliações (consumo LEFT JOIN feedback)"));
-        tabelaConsumos.getColumnModel().getColumn(0).setPreferredWidth(75);
-        tabelaConsumos.getColumnModel().getColumn(1).setPreferredWidth(145);
-        tabelaConsumos.getColumnModel().getColumn(2).setPreferredWidth(120);
-        tabelaConsumos.getColumnModel().getColumn(3).setPreferredWidth(70);
-        tabelaConsumos.getColumnModel().getColumn(4).setPreferredWidth(155);
-        tabelaConsumos.getColumnModel().getColumn(5).setPreferredWidth(55);
-        tabelaConsumos.getColumnModel().getColumn(6).setPreferredWidth(250);
-        tabelaConsumos.getColumnModel().getColumn(7).setPreferredWidth(85);
+        painel.setBorder(BorderFactory.createTitledBorder("Histórico de entradas e avaliações (consumo JOIN restaurante LEFT JOIN feedback)"));
+        tabelaConsumos.getColumnModel().getColumn(0).setPreferredWidth(70);
+        tabelaConsumos.getColumnModel().getColumn(1).setPreferredWidth(130);
+        tabelaConsumos.getColumnModel().getColumn(2).setPreferredWidth(150);
+        tabelaConsumos.getColumnModel().getColumn(3).setPreferredWidth(105);
+        tabelaConsumos.getColumnModel().getColumn(4).setPreferredWidth(65);
+        tabelaConsumos.getColumnModel().getColumn(5).setPreferredWidth(145);
+        tabelaConsumos.getColumnModel().getColumn(6).setPreferredWidth(50);
+        tabelaConsumos.getColumnModel().getColumn(7).setPreferredWidth(220);
+        tabelaConsumos.getColumnModel().getColumn(8).setPreferredWidth(80);
         painel.add(new JScrollPane(tabelaConsumos), BorderLayout.CENTER);
         return painel;
     }
@@ -177,16 +185,17 @@ public class PainelConsumoFeedback extends JPanel {
     private void registrarConsumo() {
         ComboItem usuario = (ComboItem) cbUsuario.getSelectedItem();
         ComboItem cardapio = (ComboItem) cbCardapio.getSelectedItem();
-        if (usuario == null || cardapio == null) {
-            mostrarAviso("Cadastre usuários e cardápios antes de registrar uma entrada.");
+        ComboItem restaurante = (ComboItem) cbRestaurante.getSelectedItem();
+        if (usuario == null || cardapio == null || restaurante == null) {
+            mostrarAviso("Selecione usuário, cardápio e uma unidade do RU vinculada a esse cardápio.");
             return;
         }
 
         try {
-            int idConsumo = dao.inserirConsumo(usuario.id(), cardapio.id());
+            int idConsumo = dao.inserirConsumo(usuario.id(), cardapio.id(), restaurante.id());
             carregarDados(false);
             selecionarConsumo(idConsumo);
-            lblStatus.setText("Entrada registrada no consumo #" + idConsumo + ". O horário veio do DEFAULT do PostgreSQL.");
+            lblStatus.setText("Entrada registrada no consumo #" + idConsumo + " (" + restaurante.label() + ").");
             lblStatus.setForeground(new Color(0, 110, 0));
         } catch (SQLException ex) {
             mostrarErro("Não foi possível registrar a entrada", ex);
@@ -242,6 +251,7 @@ public class PainelConsumoFeedback extends JPanel {
         try {
             atualizarCombo(cbUsuario, dao.listarUsuariosCombo());
             atualizarCombo(cbCardapio, dao.listarCardapiosCombo());
+            atualizarRestaurantesDoCardapioSelecionado();
 
             modelConsumos.setRowCount(0);
             for (Object[] linha : dao.listarConsumosComFeedback()) {
@@ -259,6 +269,21 @@ public class PainelConsumoFeedback extends JPanel {
         }
     }
 
+    private void atualizarRestaurantesDoCardapioSelecionado() {
+        ComboItem cardapio = (ComboItem) cbCardapio.getSelectedItem();
+        cbRestaurante.removeAllItems();
+        if (cardapio == null) {
+            return;
+        }
+        try {
+            for (ComboItem item : dao.listarRestaurantesDoCardapioCombo(cardapio.id())) {
+                cbRestaurante.addItem(item);
+            }
+        } catch (SQLException ignored) {
+            // Erros de conexão já são tratados em carregarDados
+        }
+    }
+
     private void preencherFormularioPeloConsumoSelecionado() {
         int linhaSelecionada = tabelaConsumos.getSelectedRow();
         if (linhaSelecionada < 0) {
@@ -270,8 +295,8 @@ public class PainelConsumoFeedback extends JPanel {
 
         int linhaModelo = tabelaConsumos.convertRowIndexToModel(linhaSelecionada);
         txtIdConsumo.setText(String.valueOf(modelConsumos.getValueAt(linhaModelo, 0)));
-        Object nota = modelConsumos.getValueAt(linhaModelo, 5);
-        Object comentario = modelConsumos.getValueAt(linhaModelo, 6);
+        Object nota = modelConsumos.getValueAt(linhaModelo, 6);
+        Object comentario = modelConsumos.getValueAt(linhaModelo, 7);
 
         if (nota instanceof Number numero) {
             cbNota.setSelectedItem(numero.intValue());
