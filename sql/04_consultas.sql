@@ -69,6 +69,7 @@ SELECT
     ca.id_cardapio,
     ca.data AS data_cardapio,
     ca.turno,
+    r.nome AS restaurante,
     c.data_hora_entrada,
     f.id_feedback,
     f.nota,
@@ -78,6 +79,7 @@ SELECT
 FROM consumo AS c
 JOIN usuario AS u ON u.id_usuario = c.id_usuario
 JOIN cardapio AS ca ON ca.id_cardapio = c.id_cardapio
+JOIN restaurante AS r ON r.id_rest = c.id_rest
 LEFT JOIN aluno AS a ON a.id_usuario = u.id_usuario
 LEFT JOIN servidor AS s ON s.id_usuario = u.id_usuario
 LEFT JOIN admin AS ad ON ad.id_usuario = u.id_usuario
@@ -90,6 +92,7 @@ ORDER BY c.data_hora_entrada DESC, c.id_consumo DESC;
 -- Usuários sem consumo também aparecem, com taxa igual a zero.
 SELECT
     u.id_usuario,
+    COALESCE(a.matricula, s.siape, ad.crn, 'Não informada') AS identificacao,
     u.nome AS usuario,
     CASE
         WHEN a.id_usuario IS NOT NULL AND s.id_usuario IS NOT NULL THEN 'Aluno e servidor'
@@ -116,24 +119,18 @@ LEFT JOIN servidor AS s ON s.id_usuario = u.id_usuario
 LEFT JOIN admin AS ad ON ad.id_usuario = u.id_usuario
 LEFT JOIN consumo AS c ON c.id_usuario = u.id_usuario
 LEFT JOIN feedback AS f ON f.id_consumo = c.id_consumo
-GROUP BY u.id_usuario, u.nome, a.id_usuario, s.id_usuario, ad.id_usuario
+GROUP BY u.id_usuario, u.nome, a.id_usuario, a.matricula, s.id_usuario, s.siape, ad.id_usuario, ad.crn
 ORDER BY total_consumos DESC, u.nome;
 
 -- CONSULTA 5 (com join) pedro
--- média de notas e quantidade de avaliações por cardápio e turno, com o total de consumos na catraca e a taxa de resposta (avaliações / consumos).
--- tabelas: consumo, cardapio, feedback, oferece, restaurante (LEFT JOIN em feedback para contar também quem não avaliou)
--- obs.: consumo não registra em qual restaurante a pessoa entrou, só o cardápio. por isso os restaurantes que oferecem o cardápio aparecem numa coluna de texto (subconsulta), em vez de entrarem no GROUP BY; se entrassem, os mesmos consumos seriam contados uma vez para cada restaurante.
+-- média de notas e quantidade de avaliações por cardápio, turno e unidade do RU onde o consumo ocorreu, com o total de consumos na catraca e a taxa de resposta (avaliações / consumos).
+-- tabelas: consumo, cardapio, restaurante, feedback (LEFT JOIN em feedback para contar também quem não avaliou)
 
 SELECT
     c.id_cardapio,
     c.data,
     c.turno,
-    COALESCE((
-        SELECT STRING_AGG(r.nome, ', ' ORDER BY r.nome)
-        FROM oferece o
-        JOIN restaurante r ON r.id_rest = o.id_rest
-        WHERE o.id_cardapio = c.id_cardapio
-    ), 'Nenhum restaurante vinculado') AS restaurantes,
+    r.nome AS restaurante,
     COUNT(co.id_consumo) AS total_consumos,
     COUNT(f.id_feedback) AS total_avaliacoes,
     ROUND(100.0 * COUNT(f.id_feedback) / NULLIF(COUNT(co.id_consumo), 0), 1) AS taxa_resposta_pct,
@@ -142,9 +139,10 @@ SELECT
     MAX(f.nota) AS maior_nota
 FROM consumo co
 JOIN cardapio c ON c.id_cardapio = co.id_cardapio
+JOIN restaurante r ON r.id_rest = co.id_rest
 LEFT JOIN feedback f ON f.id_consumo = co.id_consumo
-GROUP BY c.id_cardapio, c.data, c.turno
-ORDER BY c.data DESC, c.turno;
+GROUP BY c.id_cardapio, c.data, c.turno, r.nome
+ORDER BY c.data DESC, c.turno, r.nome;
 
 -- CONSULTA 6 (com join) pedro
 -- análise de satisfação por faixa de horário de entrada na catraca (faixas de 30 minutos), para identificar gargalos: horários com mais entradas e notas mais baixas.

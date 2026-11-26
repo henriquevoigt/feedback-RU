@@ -119,14 +119,15 @@ public class RelatoriosDAO {
         });
     }
 
-    /* CONSULTA 3 (consumo, usuario, cardapio, aluno, servidor, admin, feedback)
-    histórico de entradas na catraca e avaliações; o LEFT JOIN em feedback mantém
+    /* CONSULTA 3 (consumo, usuario, cardapio, restaurante, aluno, servidor, admin, feedback)
+    histórico de entradas na catraca (com a unidade exata do RU) e avaliações; o LEFT JOIN em feedback mantém
     os consumos ainda sem avaliação.
     filtros: período (data da entrada na catraca, data final inclusiva), turno do
-    cardápio e nome do usuário (busca parcial). */
+    cardápio, restaurante onde ocorreu o consumo e nome do usuário (busca parcial). */
 
     public ResultadoConsulta historicoConsumoFeedback(LocalDate dataInicial, LocalDate dataFinal,
-                                                      String turno, String nomeUsuario) throws SQLException {
+                                                      String turno, Integer idRestaurante,
+                                                      String nomeUsuario) throws SQLException {
         String sql = """
             SELECT
                 c.id_consumo,
@@ -145,6 +146,7 @@ public class RelatoriosDAO {
                 ca.id_cardapio,
                 ca.data AS data_cardapio,
                 ca.turno,
+                r.nome AS restaurante,
                 c.data_hora_entrada,
                 f.id_feedback,
                 f.nota,
@@ -154,6 +156,7 @@ public class RelatoriosDAO {
             FROM consumo AS c
             JOIN usuario AS u ON u.id_usuario = c.id_usuario
             JOIN cardapio AS ca ON ca.id_cardapio = c.id_cardapio
+            JOIN restaurante AS r ON r.id_rest = c.id_rest
             LEFT JOIN aluno AS a ON a.id_usuario = u.id_usuario
             LEFT JOIN servidor AS s ON s.id_usuario = u.id_usuario
             LEFT JOIN admin AS ad ON ad.id_usuario = u.id_usuario
@@ -161,6 +164,7 @@ public class RelatoriosDAO {
             WHERE (?::date IS NULL OR c.data_hora_entrada >= ?::date)
               AND (?::date IS NULL OR c.data_hora_entrada < ?::date + 1)
               AND (?::text IS NULL OR ca.turno = ?::text)
+              AND (?::int IS NULL OR c.id_rest = ?::int)
               AND (?::text IS NULL OR u.nome ILIKE ('%' || ?::text || '%'))
             ORDER BY c.data_hora_entrada DESC, c.id_consumo DESC
             """;
@@ -169,6 +173,7 @@ public class RelatoriosDAO {
             i = bindData(ps, i, dataInicial);
             i = bindData(ps, i, dataFinal);
             i = bindTexto(ps, i, vazioParaNull(turno));
+            i = bindInteiro(ps, i, idRestaurante);
             bindTexto(ps, i, padraoBusca(nomeUsuario));
         });
     }
@@ -182,6 +187,7 @@ public class RelatoriosDAO {
         String sql = """
             SELECT
                 u.id_usuario,
+                COALESCE(a.matricula, s.siape, ad.crn, 'Não informada') AS identificacao,
                 u.nome AS usuario,
                 CASE
                     WHEN a.id_usuario IS NOT NULL AND s.id_usuario IS NOT NULL THEN 'Aluno e servidor'
@@ -209,32 +215,25 @@ public class RelatoriosDAO {
             LEFT JOIN consumo AS c ON c.id_usuario = u.id_usuario
             LEFT JOIN feedback AS f ON f.id_consumo = c.id_consumo
             WHERE (?::text IS NULL OR u.nome ILIKE ('%' || ?::text || '%'))
-            GROUP BY u.id_usuario, u.nome, a.id_usuario, s.id_usuario, ad.id_usuario
+            GROUP BY u.id_usuario, u.nome, a.id_usuario, a.matricula, s.id_usuario, s.siape, ad.id_usuario, ad.crn
             ORDER BY total_consumos DESC, u.nome
             """;
         return executar(sql, ps -> bindTexto(ps, 1, padraoBusca(nomeUsuario)));
     }
 
-    /* CONSULTA 5 (consumo, cardapio, feedback; oferece e restaurante só na subconsulta)
-    satisfação por cardápio e turno: consumos, avaliações, taxa de resposta e notas.
-    filtros: período (data do cardápio) e turno.
-    não há filtro de restaurante de propósito: consumo não registra em qual unidade
-    a pessoa entrou, então filtrar por oferece atribuiria à unidade os consumos de
-    todas as unidades que servem o mesmo cardápio. */
+    /* CONSULTA 5 (consumo, cardapio, restaurante, feedback)
+    satisfação por cardápio, turno e unidade do RU onde o consumo ocorreu:
+    consumos, avaliações, taxa de resposta e notas.
+    filtros: período (data do cardápio), turno e restaurante. */
 
     public ResultadoConsulta satisfacaoPorCardapio(LocalDate dataInicial, LocalDate dataFinal,
-                                                   String turno) throws SQLException {
+                                                   String turno, Integer idRestaurante) throws SQLException {
         String sql = """
             SELECT
                 c.id_cardapio,
                 c.data,
                 c.turno,
-                COALESCE((
-                    SELECT STRING_AGG(r.nome, ', ' ORDER BY r.nome)
-                    FROM oferece o
-                    JOIN restaurante r ON r.id_rest = o.id_rest
-                    WHERE o.id_cardapio = c.id_cardapio
-                ), 'Nenhum restaurante vinculado') AS restaurantes,
+                r.nome AS restaurante,
                 COUNT(co.id_consumo) AS total_consumos,
                 COUNT(f.id_feedback) AS total_avaliacoes,
                 ROUND(100.0 * COUNT(f.id_feedback) / NULLIF(COUNT(co.id_consumo), 0), 1) AS taxa_resposta_pct,
@@ -243,18 +242,21 @@ public class RelatoriosDAO {
                 MAX(f.nota) AS maior_nota
             FROM consumo co
             JOIN cardapio c ON c.id_cardapio = co.id_cardapio
+            JOIN restaurante r ON r.id_rest = co.id_rest
             LEFT JOIN feedback f ON f.id_consumo = co.id_consumo
             WHERE (?::date IS NULL OR c.data >= ?::date)
               AND (?::date IS NULL OR c.data <= ?::date)
               AND (?::text IS NULL OR c.turno = ?::text)
-            GROUP BY c.id_cardapio, c.data, c.turno
-            ORDER BY c.data DESC, c.turno
+              AND (?::int IS NULL OR co.id_rest = ?::int)
+            GROUP BY c.id_cardapio, c.data, c.turno, r.nome
+            ORDER BY c.data DESC, c.turno, r.nome
             """;
         return executar(sql, ps -> {
             int i = 1;
             i = bindData(ps, i, dataInicial);
             i = bindData(ps, i, dataFinal);
-            bindTexto(ps, i, vazioParaNull(turno));
+            i = bindTexto(ps, i, vazioParaNull(turno));
+            bindInteiro(ps, i, idRestaurante);
         });
     }
 

@@ -76,12 +76,12 @@ public final class PainelRelatorios extends JPanel {
             true, true, true, false, "Usuário (nome):"),
         HISTORICO_CONSUMO(
             "3 - Histórico de entradas na catraca e avaliações",
-            "Mostra cada entrada na catraca: quem entrou (perfil, matrícula ou SIAPE), em qual cardápio "
-                + "e horário, e a avaliação enviada. Consumos ainda sem avaliação aparecem como "
+            "Mostra cada entrada na catraca: quem entrou (perfil, matrícula ou SIAPE), em qual cardápio, "
+                + "unidade do RU e horário, e a avaliação enviada. Consumos ainda sem avaliação aparecem como "
                 + "\"Pendente\" (LEFT JOIN em feedback).",
-            "consumo, usuario, cardapio, aluno, servidor, admin, feedback",
-            "período (data da entrada na catraca), turno e nome do usuário (busca parcial).",
-            true, true, false, true, "Usuário (nome):"),
+            "consumo, usuario, cardapio, restaurante, aluno, servidor, admin, feedback",
+            "período (data da entrada na catraca), turno, restaurante e nome do usuário (busca parcial).",
+            true, true, true, true, "Usuário (nome):"),
         PARTICIPACAO_USUARIO(
             "4 - Participação de cada usuário nas avaliações",
             "Para cada usuário: quantos consumos teve, quantas avaliações enviou, o percentual de "
@@ -90,14 +90,12 @@ public final class PainelRelatorios extends JPanel {
             "nome do usuário (busca parcial).",
             false, false, false, true, "Usuário (nome):"),
         SATISFACAO_CARDAPIO(
-            "5 - Satisfação por cardápio e turno",
-            "Por cardápio: total de consumos na catraca, avaliações recebidas, taxa de resposta "
-                + "(avaliações ÷ consumos), média, menor e maior nota. Os restaurantes aparecem só como "
-                + "informação, porque o consumo não registra em qual unidade a pessoa entrou.",
-            "consumo, cardapio, feedback; oferece e restaurante numa subconsulta",
-            "período (data do cardápio) e turno. Não há filtro de restaurante: como o consumo não "
-                + "registra a unidade de entrada, filtrar por oferece daria números enganosos.",
-            true, true, false, false, "Usuário (nome):"),
+            "5 - Satisfação por cardápio, turno e restaurante",
+            "Por cardápio e unidade do RU: total de consumos na catraca, avaliações recebidas, taxa de resposta "
+                + "(avaliações ÷ consumos), média, menor e maior nota.",
+            "consumo, cardapio, restaurante, feedback",
+            "período (data do cardápio), turno e restaurante.",
+            true, true, true, false, "Usuário (nome):"),
         GARGALOS_HORARIO(
             "6 - Gargalos por faixa de horário na catraca",
             "Agrupa as entradas na catraca em faixas de 30 minutos, por turno, com o número de "
@@ -148,11 +146,13 @@ public final class PainelRelatorios extends JPanel {
         Map.entry("turno", "Turno"),
         Map.entry("nutricionista_responsavel", "Nutricionista responsável"),
         Map.entry("crn", "CRN"),
+        Map.entry("restaurante", "Restaurante (RU)"),
         Map.entry("restaurantes", "Restaurantes"),
         Map.entry("pratos_cardapio", "Pratos do cardápio"),
         Map.entry("calorias_totais", "Calorias totais (kcal)"),
         Map.entry("id_consumo", "ID do consumo"),
         Map.entry("id_usuario", "ID do usuário"),
+        Map.entry("identificacao", "Matrícula / SIAPE / CRN"),
         Map.entry("usuario", "Usuário"),
         Map.entry("perfil", "Perfil"),
         Map.entry("matricula", "Matrícula"),
@@ -451,9 +451,9 @@ public final class PainelRelatorios extends JPanel {
                 return switch (consulta) {
                     case CATALOGO_PRATOS -> dao.catalogoPratos(texto);
                     case CARDAPIOS_DETALHADOS -> dao.cardapiosDetalhados(inicio, fim, turno, idRestaurante);
-                    case HISTORICO_CONSUMO -> dao.historicoConsumoFeedback(inicio, fim, turno, texto);
+                    case HISTORICO_CONSUMO -> dao.historicoConsumoFeedback(inicio, fim, turno, idRestaurante, texto);
                     case PARTICIPACAO_USUARIO -> dao.participacaoPorUsuario(texto);
-                    case SATISFACAO_CARDAPIO -> dao.satisfacaoPorCardapio(inicio, fim, turno);
+                    case SATISFACAO_CARDAPIO -> dao.satisfacaoPorCardapio(inicio, fim, turno, idRestaurante);
                     case GARGALOS_HORARIO -> dao.gargalosPorFaixaHorario(inicio, fim, turno);
                 };
             }
