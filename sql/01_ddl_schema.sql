@@ -1,3 +1,6 @@
+-- Criação do banco (executar separadamente antes de conectar ao banco projeto_ru):
+-- CREATE DATABASE projeto_ru;
+
 -- limpeza pra permitir recriação limpa do esquema durante testes
 DROP TABLE IF EXISTS utiliza CASCADE;
 DROP TABLE IF EXISTS contem CASCADE;
@@ -75,30 +78,6 @@ CREATE TABLE cardapio (
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE consumo (
-    id_consumo        SERIAL PRIMARY KEY,
-    data_hora_entrada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    id_usuario        INTEGER NOT NULL,
-    id_cardapio       INTEGER NOT NULL,
-    CONSTRAINT fk_consumo_usuario
-        FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT fk_consumo_cardapio
-        FOREIGN KEY (id_cardapio) REFERENCES cardapio (id_cardapio)
-        ON DELETE RESTRICT ON UPDATE CASCADE
-);
-
-CREATE TABLE feedback (
-    id_feedback SERIAL PRIMARY KEY,
-    nota        INTEGER NOT NULL CHECK (nota BETWEEN 1 AND 5),
-    comentario  TEXT,
-    data_envio  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    id_consumo  INTEGER NOT NULL UNIQUE,
-    CONSTRAINT fk_feedback_consumo
-        FOREIGN KEY (id_consumo) REFERENCES consumo (id_consumo)
-        ON DELETE CASCADE ON UPDATE CASCADE
-);
-
 -- TABELAS ASSOCIATIVAS (relacionamentos N:M)
 
 CREATE TABLE oferece (
@@ -134,5 +113,34 @@ CREATE TABLE utiliza (
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_utiliza_ingrediente
         FOREIGN KEY (id_ingrediente) REFERENCES ingrediente (id_ingrediente)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- CONSUMO (CATRACA) E AVALIAÇÕES (FEEDBACK)
+-- A FK composta (id_cardapio, id_rest) -> oferece garante que o consumo só pode
+-- ser registrado em uma unidade do RU que efetivamente ofereceu aquele cardápio.
+
+CREATE TABLE consumo (
+    id_consumo        SERIAL PRIMARY KEY,
+    data_hora_entrada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_usuario        INTEGER NOT NULL,
+    id_cardapio       INTEGER NOT NULL,
+    id_rest           INTEGER NOT NULL,
+    CONSTRAINT fk_consumo_usuario
+        FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_consumo_oferece
+        FOREIGN KEY (id_cardapio, id_rest) REFERENCES oferece (id_cardapio, id_rest)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE feedback (
+    id_feedback SERIAL PRIMARY KEY,
+    nota        INTEGER NOT NULL CHECK (nota BETWEEN 1 AND 5),
+    comentario  TEXT,
+    data_envio  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_consumo  INTEGER NOT NULL UNIQUE,
+    CONSTRAINT fk_feedback_consumo
+        FOREIGN KEY (id_consumo) REFERENCES consumo (id_consumo)
         ON DELETE CASCADE ON UPDATE CASCADE
 );

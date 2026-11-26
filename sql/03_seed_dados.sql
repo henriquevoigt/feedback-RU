@@ -37,38 +37,38 @@ INSERT INTO restaurante (id_rest, nome) VALUES
 ON CONFLICT (id_rest) DO NOTHING;
 
 INSERT INTO ingrediente (id_ingrediente, nome) VALUES
-    (1, 'Arroz'),
-    (2, 'Feijão preto'),
-    (3, 'Frango'),
-    (4, 'Carne bovina'),
-    (5, 'Macarrão'),
-    (6, 'Molho de tomate'),
-    (7, 'Alface'),
-    (8, 'Tomate'),
-    (9, 'Cenoura'),
-    (10, 'Abóbora'),
-    (11, 'Ovo'),
-    (12, 'Farinha de mandioca'),
-    (13, 'Banana'),
-    (14, 'Maçã'),
-    (15, 'Lentilha'),
-    (16, 'Batata')
+    (1, 'arroz'),
+    (2, 'feijão preto'),
+    (3, 'frango'),
+    (4, 'carne bovina'),
+    (5, 'macarrão'),
+    (6, 'molho de tomate'),
+    (7, 'alface'),
+    (8, 'tomate'),
+    (9, 'cenoura'),
+    (10, 'abóbora'),
+    (11, 'ovo'),
+    (12, 'farinha de mandioca'),
+    (13, 'banana'),
+    (14, 'maçã'),
+    (15, 'lentilha'),
+    (16, 'batata')
 ON CONFLICT (id_ingrediente) DO NOTHING;
 
 INSERT INTO prato (id_prato, nome, calorias) VALUES
     (1, 'ARROZ BRANCO',                  174),
     (2, 'FEIJÃO PRETO',                   91),
-    (3, 'Frango assado',                 280),
-    (4, 'Carne moída com legumes',       260),
-    (5, 'Macarrão ao molho de tomate',   310),
-    (6, 'Omelete de legumes',            220),
-    (7, 'Abóbora assada',                110),
-    (8, 'Salada de alface e tomate',      45),
-    (9, 'Farofa',                        150),
-    (10, 'Banana',                        90),
-    (11, 'Maçã',                          80),
-    (12, 'Lentilha cozida',              180),
-    (13, 'Purê de batata',               170)
+    (3, 'FRANGO ASSADO',                 280),
+    (4, 'CARNE MOÍDA COM LEGUMES',       260),
+    (5, 'MACARRÃO AO MOLHO DE TOMATE',   310),
+    (6, 'OMELETE DE LEGUMES',            220),
+    (7, 'ABÓBORA ASSADA',                110),
+    (8, 'SALADA DE ALFACE E TOMATE',      45),
+    (9, 'FAROFA',                        150),
+    (10, 'BANANA',                        90),
+    (11, 'MAÇÃ',                          80),
+    (12, 'LENTILHA COZIDA',              180),
+    (13, 'PURÊ DE BATATA',               170)
 ON CONFLICT (id_prato) DO NOTHING;
 
 INSERT INTO utiliza (id_prato, id_ingrediente) VALUES
@@ -115,25 +115,25 @@ INSERT INTO contem (id_cardapio, id_prato) VALUES
     (6, 1), (6, 6), (6, 8), (6, 9), (6, 13)
 ON CONFLICT (id_cardapio, id_prato) DO NOTHING;
 
--- 4. Passagens na catraca. Alguns consumos ficam sem feedback para demonstrar
--- que uma avaliação é opcional e pode ser enviada depois.
-INSERT INTO consumo (id_consumo, id_usuario, id_cardapio, data_hora_entrada) VALUES
-    (1, 1, 1, (CURRENT_DATE - 10) + TIME '11:20:00'),
-    (2, 2, 1, (CURRENT_DATE - 10) + TIME '11:42:00'),
-    (3, 3, 1, (CURRENT_DATE - 10) + TIME '12:05:00'),
-    (4, 5, 1, (CURRENT_DATE - 10) + TIME '12:28:00'),
-    (5, 1, 2, (CURRENT_DATE - 10) + TIME '19:05:00'),
-    (6, 4, 2, (CURRENT_DATE - 10) + TIME '19:31:00'),
-    (7, 2, 3, (CURRENT_DATE - 8)  + TIME '11:15:00'),
-    (8, 3, 3, (CURRENT_DATE - 8)  + TIME '11:48:00'),
-    (9, 5, 3, (CURRENT_DATE - 8)  + TIME '12:12:00'),
-    (10, 1, 4, (CURRENT_DATE - 7) + TIME '19:13:00'),
-    (11, 4, 4, (CURRENT_DATE - 7) + TIME '19:42:00'),
-    (12, 8, 4, (CURRENT_DATE - 7) + TIME '20:04:00'),
-    (13, 2, 5, (CURRENT_DATE - 4) + TIME '11:21:00'),
-    (14, 3, 5, (CURRENT_DATE - 4) + TIME '11:58:00'),
-    (15, 4, 6, (CURRENT_DATE - 3) + TIME '19:10:00'),
-    (16, 5, 6, (CURRENT_DATE - 3) + TIME '19:25:00')
+-- 4. Passagens na catraca (agora vinculadas também à unidade do RU onde ocorreu o consumo).
+-- Alguns consumos ficam sem feedback para demonstrar que uma avaliação é opcional.
+INSERT INTO consumo (id_consumo, id_usuario, id_cardapio, id_rest, data_hora_entrada) VALUES
+    (1,  1, 1, 1, (CURRENT_DATE - 10) + TIME '11:20:00'),
+    (2,  2, 1, 2, (CURRENT_DATE - 10) + TIME '11:42:00'),
+    (3,  3, 1, 1, (CURRENT_DATE - 10) + TIME '12:05:00'),
+    (4,  5, 1, 2, (CURRENT_DATE - 10) + TIME '12:28:00'),
+    (5,  1, 2, 2, (CURRENT_DATE - 10) + TIME '19:05:00'),
+    (6,  4, 2, 3, (CURRENT_DATE - 10) + TIME '19:31:00'),
+    (7,  2, 3, 1, (CURRENT_DATE - 8)  + TIME '11:15:00'),
+    (8,  3, 3, 3, (CURRENT_DATE - 8)  + TIME '11:48:00'),
+    (9,  5, 3, 1, (CURRENT_DATE - 8)  + TIME '12:12:00'),
+    (10, 1, 4, 1, (CURRENT_DATE - 7)  + TIME '19:13:00'),
+    (11, 4, 4, 2, (CURRENT_DATE - 7)  + TIME '19:42:00'),
+    (12, 8, 4, 2, (CURRENT_DATE - 7)  + TIME '20:04:00'),
+    (13, 2, 5, 2, (CURRENT_DATE - 4)  + TIME '11:21:00'),
+    (14, 3, 5, 3, (CURRENT_DATE - 4)  + TIME '11:58:00'),
+    (15, 4, 6, 1, (CURRENT_DATE - 3)  + TIME '19:10:00'),
+    (16, 5, 6, 3, (CURRENT_DATE - 3)  + TIME '19:25:00')
 ON CONFLICT (id_consumo) DO NOTHING;
 
 -- 5. Avaliações enviadas alguns minutos após a entrada.
@@ -195,6 +195,57 @@ INSERT INTO prato (id_prato, nome, calorias) VALUES
     (39, 'STROGONOFF DE FRANGO', 123),
     (40, 'STROGONOFF DE GRÃO DE BICO', 126)
 ON CONFLICT (id_prato) DO NOTHING;
+
+INSERT INTO ingrediente (id_ingrediente, nome) VALUES
+    (17, 'aipim'),
+    (18, 'arroz integral'),
+    (19, 'carne suína'),
+    (20, 'cebola'),
+    (21, 'proteína de soja'),
+    (22, 'chuchu'),
+    (23, 'repolho'),
+    (24, 'queijo'),
+    (25, 'leite'),
+    (26, 'farinha de milho'),
+    (27, 'linguiça calabresa'),
+    (28, 'milho'),
+    (29, 'ervilha'),
+    (30, 'bacon'),
+    (31, 'beterraba'),
+    (32, 'rúcula'),
+    (33, 'creme de leite'),
+    (34, 'grão de bico')
+ON CONFLICT (id_ingrediente) DO NOTHING;
+
+INSERT INTO utiliza (id_prato, id_ingrediente) VALUES
+    (14, 17),
+    (15, 18),
+    (16, 16),
+    (17, 16),
+    (18, 19),
+    (19, 1), (19, 4), (19, 20),
+    (20, 1), (20, 21), (20, 20),
+    (21, 9), (21, 22),
+    (22, 23), (22, 21), (22, 9),
+    (23, 3), (23, 20), (23, 8),
+    (24, 13), (24, 14),
+    (25, 4), (25, 16), (25, 6),
+    (26, 4), (26, 20),
+    (27, 15), (27, 16),
+    (28, 5), (28, 24), (28, 25),
+    (29, 26), (29, 27),
+    (30, 21), (30, 28), (30, 8),
+    (31, 21), (31, 29),
+    (32, 21), (32, 28),
+    (33, 23), (33, 30),
+    (34, 9), (34, 16), (34, 31),
+    (35, 8), (35, 9), (35, 23),
+    (36, 8), (36, 9), (36, 31),
+    (37, 7), (37, 32),
+    (38, 3), (38, 28), (38, 20),
+    (39, 3), (39, 33), (39, 6),
+    (40, 34), (40, 33), (40, 6)
+ON CONFLICT (id_prato, id_ingrediente) DO NOTHING;
 
 INSERT INTO cardapio (id_cardapio, data, turno, id_admin) VALUES
     (7, '2026-11-18', 'Almoço', 6),
