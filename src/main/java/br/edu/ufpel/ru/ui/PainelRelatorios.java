@@ -76,7 +76,7 @@ public final class PainelRelatorios extends JPanel {
             true, true, true, false, "Usuário (nome):"),
         HISTORICO_CONSUMO(
             "3 - Histórico de entradas na catraca e avaliações",
-            "Mostra cada entrada na catraca: quem entrou (perfil, matrícula ou SIAPE), em qual cardápio, "
+            "Mostra cada entrada na catraca: quem entrou (perfil, matrícula, SIAPE ou CRN), em qual cardápio, "
                 + "unidade do RU e horário, e a avaliação enviada. Consumos ainda sem avaliação aparecem como "
                 + "\"Pendente\" (LEFT JOIN em feedback).",
             "consumo, usuario, cardapio, restaurante, aluno, servidor, admin, feedback",
@@ -102,8 +102,8 @@ public final class PainelRelatorios extends JPanel {
                 + "avaliações, a média das notas e quantas foram negativas (nota até 2). "
                 + "Mostra os horários de pico e se as notas caem neles.",
             "consumo, cardapio, feedback",
-            "período (data da entrada na catraca) e turno.",
-            true, true, false, false, "Usuário (nome):");
+            "período (data da entrada na catraca), turno e restaurante.",
+            true, true, true, false, "Usuário (nome):");
 
         final String titulo;
         final String descricao;
@@ -374,11 +374,10 @@ public final class PainelRelatorios extends JPanel {
             ? "Busca parcial, sem diferenciar maiúsculas e minúsculas (ILIKE)."
             : DICA_FILTRO_INATIVO);
 
-        if (consulta.usaRestaurante) {
+        if (consulta == Consulta.CARDAPIOS_DETALHADOS) {
             cbRestaurante.setToolTipText("Mostra só os cardápios oferecidos nessa unidade (tabela oferece).");
-        } else if (consulta == Consulta.SATISFACAO_CARDAPIO) {
-            cbRestaurante.setToolTipText("Indisponível nesta consulta: a tabela consumo não registra "
-                + "em qual restaurante a pessoa entrou.");
+        } else if (consulta.usaRestaurante) {
+            cbRestaurante.setToolTipText("Filtra os consumos registrados nessa unidade do RU (consumo.id_rest).");
         } else {
             cbRestaurante.setToolTipText(DICA_FILTRO_INATIVO);
         }
@@ -454,7 +453,7 @@ public final class PainelRelatorios extends JPanel {
                     case HISTORICO_CONSUMO -> dao.historicoConsumoFeedback(inicio, fim, turno, idRestaurante, texto);
                     case PARTICIPACAO_USUARIO -> dao.participacaoPorUsuario(texto);
                     case SATISFACAO_CARDAPIO -> dao.satisfacaoPorCardapio(inicio, fim, turno, idRestaurante);
-                    case GARGALOS_HORARIO -> dao.gargalosPorFaixaHorario(inicio, fim, turno);
+                    case GARGALOS_HORARIO -> dao.gargalosPorFaixaHorario(inicio, fim, turno, idRestaurante);
                 };
             }
 

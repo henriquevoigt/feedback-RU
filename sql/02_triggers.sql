@@ -1,6 +1,5 @@
--- Script 02: processamento ativo do banco de dados.
--- A avaliação não pode ter sido enviada antes da entrada registrada na catraca.
--- O gatilho roda antes do INSERT/UPDATE e compara os dois horários no PostgreSQL.
+-- a avaliação não pode ser enviada antes da entrada registrada na catraca
+-- o gatilho roda antes do INSERT/UPDATE e compara os dois horários no PostgreSQL
 
 CREATE OR REPLACE FUNCTION fn_validar_data_envio_feedback()
 RETURNS TRIGGER
@@ -9,7 +8,7 @@ AS $$
 DECLARE
     v_data_hora_entrada TIMESTAMP;
 BEGIN
-    -- Permite que uma aplicação omita a data; o horário atual será registrado.
+    -- permite que uma aplicação omita a data, o horário atual vai ser registrado
     IF NEW.data_envio IS NULL THEN
         NEW.data_envio := CURRENT_TIMESTAMP;
     END IF;

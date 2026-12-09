@@ -8,10 +8,13 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 public class CatalogoCardapioDAO {
+
+    private static final DateTimeFormatter FORMATO_DATA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public record ComboItem(int id, String label) {
         @Override
@@ -19,6 +22,17 @@ public class CatalogoCardapioDAO {
             return label;
         }
     }
+
+    public record CardapioDetalhado(
+        int idCardapio,
+        LocalDate data,
+        String turno,
+        int idAdmin,
+        String nutricionista,
+        String restaurantes,
+        String pratos,
+        int caloriasTotais
+    ) {}
 
     // OPERAÇÕES DE PRATO, INGREDIENTE E UTILIZA
 
@@ -187,7 +201,7 @@ public class CatalogoCardapioDAO {
      * CONSULTA 2 (com JOIN entre cardapio, admin, usuario, oferece, restaurante, contem e prato)
      * retorna os cardápios com nutricionista responsável, restaurantes, pratos e soma de calorias.*/
 
-    public List<Object[]> listarCardapiosDetalhados() throws SQLException {
+    public List<CardapioDetalhado> listarCardapiosDetalhados() throws SQLException {
         String sql = """
             SELECT
                 c.id_cardapio,
@@ -218,20 +232,21 @@ public class CatalogoCardapioDAO {
             JOIN usuario u ON u.id_usuario = a.id_usuario
             ORDER BY c.data DESC, c.id_cardapio DESC
             """;
-        List<Object[]> linhas = new ArrayList<>();
+        List<CardapioDetalhado> linhas = new ArrayList<>();
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                linhas.add(new Object[]{
+                linhas.add(new CardapioDetalhado(
                     rs.getInt("id_cardapio"),
-                    rs.getDate("data").toString(),
+                    rs.getDate("data").toLocalDate(),
                     rs.getString("turno"),
+                    rs.getInt("id_admin"),
                     rs.getString("nutricionista"),
                     rs.getString("restaurantes"),
                     rs.getString("pratos"),
                     rs.getInt("calorias_totais")
-                });
+                ));
             }
         }
         return linhas;
@@ -317,7 +332,12 @@ public class CatalogoCardapioDAO {
             while (rs.next()) {
                 itens.add(new ComboItem(
                     rs.getInt("id_cardapio"),
-                    String.format("#%d - %s (%s)", rs.getInt("id_cardapio"), rs.getDate("data"), rs.getString("turno"))
+                    String.format(
+                        "#%d - %s (%s)",
+                        rs.getInt("id_cardapio"),
+                        rs.getDate("data").toLocalDate().format(FORMATO_DATA_BR),
+                        rs.getString("turno")
+                    )
                 ));
             }
         }

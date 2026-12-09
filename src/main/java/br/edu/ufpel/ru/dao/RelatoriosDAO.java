@@ -134,8 +134,10 @@ public class RelatoriosDAO {
                 u.id_usuario,
                 u.nome AS usuario,
                 CASE
+                    WHEN a.id_usuario IS NOT NULL AND s.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Aluno, servidor e nutricionista'
                     WHEN a.id_usuario IS NOT NULL AND s.id_usuario IS NOT NULL THEN 'Aluno e servidor'
                     WHEN a.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Aluno e nutricionista'
+                    WHEN s.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Servidor e nutricionista'
                     WHEN a.id_usuario IS NOT NULL THEN 'Aluno'
                     WHEN s.id_usuario IS NOT NULL THEN 'Servidor'
                     WHEN ad.id_usuario IS NOT NULL THEN 'Nutricionista'
@@ -143,6 +145,7 @@ public class RelatoriosDAO {
                 END AS perfil,
                 a.matricula,
                 s.siape,
+                ad.crn,
                 ca.id_cardapio,
                 ca.data AS data_cardapio,
                 ca.turno,
@@ -187,11 +190,13 @@ public class RelatoriosDAO {
         String sql = """
             SELECT
                 u.id_usuario,
-                COALESCE(a.matricula, s.siape, ad.crn, 'Não informada') AS identificacao,
+                COALESCE(NULLIF(CONCAT_WS(' / ', a.matricula, s.siape, ad.crn), ''), 'Não informada') AS identificacao,
                 u.nome AS usuario,
                 CASE
+                    WHEN a.id_usuario IS NOT NULL AND s.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Aluno, servidor e nutricionista'
                     WHEN a.id_usuario IS NOT NULL AND s.id_usuario IS NOT NULL THEN 'Aluno e servidor'
                     WHEN a.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Aluno e nutricionista'
+                    WHEN s.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Servidor e nutricionista'
                     WHEN a.id_usuario IS NOT NULL THEN 'Aluno'
                     WHEN s.id_usuario IS NOT NULL THEN 'Servidor'
                     WHEN ad.id_usuario IS NOT NULL THEN 'Nutricionista'
@@ -262,10 +267,10 @@ public class RelatoriosDAO {
 
     /* CONSULTA 6 (consumo, cardapio, feedback)
     entradas na catraca em faixas de 30 minutos, por turno, com avaliações e notas baixas.
-    filtros: período (data da entrada na catraca, data final inclusiva) e turno. */
+    filtros: período (data da entrada na catraca, data final inclusiva), turno e restaurante. */
 
     public ResultadoConsulta gargalosPorFaixaHorario(LocalDate dataInicial, LocalDate dataFinal,
-                                                     String turno) throws SQLException {
+                                                     String turno, Integer idRestaurante) throws SQLException {
         String sql = """
             SELECT
                 c.turno,
@@ -280,6 +285,7 @@ public class RelatoriosDAO {
             WHERE (?::date IS NULL OR co.data_hora_entrada >= ?::date)
               AND (?::date IS NULL OR co.data_hora_entrada < ?::date + 1)
               AND (?::text IS NULL OR c.turno = ?::text)
+              AND (?::int IS NULL OR co.id_rest = ?::int)
             GROUP BY c.turno, inicio_faixa
             ORDER BY c.turno, inicio_faixa
             """;
@@ -287,7 +293,8 @@ public class RelatoriosDAO {
             int i = 1;
             i = bindData(ps, i, dataInicial);
             i = bindData(ps, i, dataFinal);
-            bindTexto(ps, i, vazioParaNull(turno));
+            i = bindTexto(ps, i, vazioParaNull(turno));
+            bindInteiro(ps, i, idRestaurante);
         });
     }
 

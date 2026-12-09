@@ -1,10 +1,6 @@
--- Script 03: dados fictícios de usuários/consumos e snapshot real dos cardápios.
--- O snapshot de cardápios veio do JSON público enviado pelo grupo.
--- Execute depois de 01_ddl_schema.sql e 02_triggers.sql.
-
 BEGIN;
 
--- 1. Usuários e especializações
+-- usuarios e especializações
 INSERT INTO usuario (id_usuario, nome, email) VALUES
     (1, 'Ana Souza',       'ana.souza@example.test'),
     (2, 'Bruno Lima',      'bruno.lima@example.test'),
@@ -17,18 +13,18 @@ INSERT INTO usuario (id_usuario, nome, email) VALUES
 ON CONFLICT (id_usuario) DO NOTHING;
 
 INSERT INTO aluno (id_usuario, matricula) VALUES
-    (1, '20260001'), (2, '20260002'), (3, '20260003'), (4, '20260004')
+    (1, '20260001'), (2, '20260002'), (3, '20260003'), (4, '20260004'), (8, '20260005')
 ON CONFLICT (id_usuario) DO NOTHING;
 
 INSERT INTO servidor (id_usuario, siape) VALUES
-    (5, '1100001'), (8, '1100002')
+    (5, '1100001'), (6, '1100003'), (8, '1100002')
 ON CONFLICT (id_usuario) DO NOTHING;
 
 INSERT INTO admin (id_usuario, crn) VALUES
     (6, 'CRN-2-EXEMPLO-001'), (7, 'CRN-2-EXEMPLO-002')
 ON CONFLICT (id_usuario) DO NOTHING;
 
--- 2. Unidades, ingredientes e pratos
+-- unidades, ingredientes e pratos
 INSERT INTO restaurante (id_rest, nome) VALUES
     (1, 'CAMPUS CAPÃO DO LEÃO'),
     (2, 'UNIDADE CENTRO'),
@@ -87,7 +83,7 @@ INSERT INTO utiliza (id_prato, id_ingrediente) VALUES
     (13, 16)
 ON CONFLICT (id_prato, id_ingrediente) DO NOTHING;
 
--- 3. Seis cardápios de almoço/jantar em datas recentes.
+-- seis cardápios de almoço/janta 
 INSERT INTO cardapio (id_cardapio, data, turno, id_admin) VALUES
     (1, CURRENT_DATE - 10, 'Almoço', 6),
     (2, CURRENT_DATE - 10, 'Jantar', 6),
@@ -115,8 +111,8 @@ INSERT INTO contem (id_cardapio, id_prato) VALUES
     (6, 1), (6, 6), (6, 8), (6, 9), (6, 13)
 ON CONFLICT (id_cardapio, id_prato) DO NOTHING;
 
--- 4. Passagens na catraca (agora vinculadas também à unidade do RU onde ocorreu o consumo).
--- Alguns consumos ficam sem feedback para demonstrar que uma avaliação é opcional.
+-- passagens na catraca (agora vinculando tambem a unidade do RU)
+-- alguns consumos sem feedback pra demonstrar que avaliação é opcional
 INSERT INTO consumo (id_consumo, id_usuario, id_cardapio, id_rest, data_hora_entrada) VALUES
     (1,  1, 1, 1, (CURRENT_DATE - 10) + TIME '11:20:00'),
     (2,  2, 1, 2, (CURRENT_DATE - 10) + TIME '11:42:00'),
@@ -136,7 +132,7 @@ INSERT INTO consumo (id_consumo, id_usuario, id_cardapio, id_rest, data_hora_ent
     (16, 5, 6, 3, (CURRENT_DATE - 3)  + TIME '19:25:00')
 ON CONFLICT (id_consumo) DO NOTHING;
 
--- 5. Avaliações enviadas alguns minutos após a entrada.
+-- avaliações enviadas alguns minutos após a entrada
 INSERT INTO feedback (id_feedback, nota, comentario, data_envio, id_consumo)
 SELECT
     v.id_feedback,
@@ -161,11 +157,9 @@ FROM (VALUES
 JOIN consumo AS c ON c.id_consumo = v.id_consumo
 ON CONFLICT (id_feedback) DO NOTHING;
 
--- IDs foram fornecidos para deixar a demonstração previsível. Ajusta as
--- sequências para que próximos cadastros automáticos continuem do maior ID.
--- Cardápios reais extraídos do snapshot JSON enviado pelo grupo (atualizado em 18/11/2026).
--- Fonte: cardapio_ru.json. Descrição, porção e ID externo não existem no modelo lógico atual.
--- Cada unidade/data/turno recebe um cardápio próprio para não misturar pratos de RUs diferentes.
+-- cardápios reais extraídos do snapshot JSON do cobalto 
+-- cardápios idênticos no mesmo dia/turno são compartilhados entre unidades via tabela oferece
+
 INSERT INTO prato (id_prato, nome, calorias) VALUES
     (14, 'AIPIM SOUTÉ', 125),
     (15, 'ARROZ INTEGRAL', 156),
@@ -173,11 +167,11 @@ INSERT INTO prato (id_prato, nome, calorias) VALUES
     (17, 'BATATA RÚSTICA', 75),
     (18, 'CARRÉ SUÍNO', 191),
     (19, 'CARRETEIRO', 258),
-    (20, 'CARRETEIRO DE PROTEINA', 235),
+    (20, 'CARRETEIRO DE PROTEÍNA', 235),
     (21, 'CENOURA E CHUCHU REFOGADOS', 80),
-    (22, 'CHARUTO DE LEGUMES COM PROTÉINA DE SOJA', 121),
+    (22, 'CHARUTO DE LEGUMES COM PROTEÍNA DE SOJA', 121),
     (23, 'FRANGO CAMPEIRO', 338),
-    (24, 'FRUTA', 0),
+    (24, 'FRUTA', 85),
     (25, 'GUISADO COM BATATA', 312),
     (26, 'ISCA BOVINA ACEBOLADA', 182),
     (27, 'LENTILHA COM BATATAS', 78),
@@ -187,10 +181,10 @@ INSERT INTO prato (id_prato, nome, calorias) VALUES
     (31, 'PROTEÍNA COM ERVILHA', 123),
     (32, 'PROTEÍNA COM MILHO', 125),
     (33, 'REPOLHO COM BACON', 184),
-    (34, 'SALADA COZIDA', 0),
-    (35, 'SALADA CRUA', 0),
-    (36, 'SALADA CRUA OU COZIDA', 15),
-    (37, 'SALADA FOLHOSA', 0),
+    (34, 'SALADA COZIDA', 45),
+    (35, 'SALADA CRUA', 30),
+    (36, 'SALADA CRUA OU COZIDA', 35),
+    (37, 'SALADA FOLHOSA', 20),
     (38, 'SOBRECOXA ASSADA À MODA CAIPIRA', 260),
     (39, 'STROGONOFF DE FRANGO', 123),
     (40, 'STROGONOFF DE GRÃO DE BICO', 126)
@@ -248,206 +242,84 @@ INSERT INTO utiliza (id_prato, id_ingrediente) VALUES
 ON CONFLICT (id_prato, id_ingrediente) DO NOTHING;
 
 INSERT INTO cardapio (id_cardapio, data, turno, id_admin) VALUES
-    (7, '2026-11-18', 'Almoço', 6),
-    (8, '2026-11-18', 'Almoço', 6),
-    (9, '2026-11-18', 'Almoço', 6),
+    (7,  '2026-11-18', 'Almoço', 6),
+    (8,  '2026-11-18', 'Almoço', 6),
+    (9,  '2026-11-18', 'Jantar', 6),
     (10, '2026-11-18', 'Jantar', 6),
-    (11, '2026-11-18', 'Jantar', 6),
+    (11, '2026-11-19', 'Almoço', 6),
     (12, '2026-11-19', 'Almoço', 6),
-    (13, '2026-11-19', 'Almoço', 6),
-    (14, '2026-11-19', 'Almoço', 6),
-    (15, '2026-11-19', 'Jantar', 6),
-    (16, '2026-11-19', 'Jantar', 6),
-    (17, '2026-11-20', 'Almoço', 6),
-    (18, '2026-11-20', 'Jantar', 6),
-    (19, '2026-11-21', 'Almoço', 6),
-    (20, '2026-11-21', 'Jantar', 6),
-    (21, '2026-11-22', 'Almoço', 6),
-    (22, '2026-11-22', 'Jantar', 6)
+    (13, '2026-11-19', 'Jantar', 6),
+    (14, '2026-11-19', 'Jantar', 6),
+    (15, '2026-11-20', 'Almoço', 6),
+    (16, '2026-11-20', 'Jantar', 6),
+    (17, '2026-11-21', 'Almoço', 6),
+    (18, '2026-11-21', 'Jantar', 6),
+    (19, '2026-11-22', 'Almoço', 6),
+    (20, '2026-11-22', 'Jantar', 6)
 ON CONFLICT (id_cardapio) DO NOTHING;
 
 INSERT INTO oferece (id_cardapio, id_rest) VALUES
-    (7, 3),
-    (8, 1),
-    (9, 2),
-    (10, 3),
-    (11, 2),
-    (12, 3),
-    (13, 1),
+    (7, 1), (7, 3),
+    (8, 2),
+    (9, 3),
+    (10, 2),
+    (11, 1), (11, 3),
+    (12, 2),
+    (13, 3),
     (14, 2),
-    (15, 3),
+    (15, 2),
     (16, 2),
     (17, 2),
     (18, 2),
     (19, 2),
-    (20, 2),
-    (21, 2),
-    (22, 2)
+    (20, 2)
 ON CONFLICT (id_cardapio, id_rest) DO NOTHING;
 
 INSERT INTO contem (id_cardapio, id_prato) VALUES
-    (7, 1),
-    (7, 15),
-    (7, 2),
-    (7, 23),
-    (7, 17),
-    (7, 31),
-    (7, 37),
-    (7, 35),
-    (7, 36),
-    (7, 24),
-    (8, 1),
-    (8, 15),
-    (8, 2),
-    (8, 23),
-    (8, 17),
-    (8, 31),
-    (8, 37),
-    (8, 35),
-    (8, 36),
-    (8, 24),
-    (9, 1),
-    (9, 15),
-    (9, 2),
-    (9, 39),
-    (9, 16),
-    (9, 40),
-    (9, 37),
-    (9, 35),
-    (9, 34),
-    (9, 24),
-    (10, 1),
-    (10, 15),
-    (10, 2),
-    (10, 23),
-    (10, 17),
-    (10, 31),
-    (10, 37),
-    (10, 35),
-    (10, 36),
-    (10, 24),
-    (11, 1),
-    (11, 15),
-    (11, 2),
-    (11, 39),
-    (11, 16),
-    (11, 40),
-    (11, 37),
-    (11, 35),
-    (11, 34),
-    (11, 24),
-    (12, 1),
-    (12, 15),
-    (12, 2),
-    (12, 19),
-    (12, 14),
-    (12, 20),
-    (12, 37),
-    (12, 35),
-    (12, 36),
-    (12, 24),
-    (13, 1),
-    (13, 15),
-    (13, 2),
-    (13, 19),
-    (13, 14),
-    (13, 20),
-    (13, 37),
-    (13, 35),
-    (13, 36),
-    (13, 24),
-    (14, 1),
-    (14, 15),
-    (14, 2),
-    (14, 26),
-    (14, 29),
-    (14, 32),
-    (14, 37),
-    (14, 35),
-    (14, 34),
-    (14, 24),
-    (15, 1),
-    (15, 15),
-    (15, 2),
-    (15, 19),
-    (15, 14),
-    (15, 20),
-    (15, 37),
-    (15, 35),
-    (15, 36),
-    (15, 24),
-    (16, 1),
-    (16, 15),
-    (16, 2),
-    (16, 26),
-    (16, 29),
-    (16, 32),
-    (16, 37),
-    (16, 35),
-    (16, 34),
-    (16, 24),
-    (17, 1),
-    (17, 15),
-    (17, 2),
-    (17, 18),
-    (17, 33),
-    (17, 22),
-    (17, 37),
-    (17, 35),
-    (17, 34),
-    (17, 24),
-    (18, 1),
-    (18, 15),
-    (18, 2),
-    (18, 18),
-    (18, 33),
-    (18, 22),
-    (18, 37),
-    (18, 35),
-    (18, 34),
-    (18, 24),
-    (19, 1),
-    (19, 15),
-    (19, 2),
-    (19, 38),
-    (19, 21),
-    (19, 30),
-    (19, 37),
-    (19, 35),
-    (19, 34),
-    (19, 24),
-    (20, 1),
-    (20, 15),
-    (20, 2),
-    (20, 38),
-    (20, 21),
-    (20, 30),
-    (20, 37),
-    (20, 35),
-    (20, 34),
-    (20, 24),
-    (21, 1),
-    (21, 15),
-    (21, 2),
-    (21, 25),
-    (21, 28),
-    (21, 27),
-    (21, 37),
-    (21, 35),
-    (21, 34),
-    (21, 24),
-    (22, 1),
-    (22, 15),
-    (22, 2),
-    (22, 25),
-    (22, 28),
-    (22, 27),
-    (22, 37),
-    (22, 35),
-    (22, 34),
-    (22, 24)
+    (7, 1), (7, 15), (7, 2), (7, 23), (7, 17), (7, 31), (7, 37), (7, 35), (7, 36), (7, 24),
+    (8, 1), (8, 15), (8, 2), (8, 39), (8, 16), (8, 40), (8, 37), (8, 35), (8, 34), (8, 24),
+    (9, 1), (9, 15), (9, 2), (9, 23), (9, 17), (9, 31), (9, 37), (9, 35), (9, 36), (9, 24),
+    (10, 1), (10, 15), (10, 2), (10, 39), (10, 16), (10, 40), (10, 37), (10, 35), (10, 34), (10, 24),
+    (11, 1), (11, 15), (11, 2), (11, 19), (11, 14), (11, 20), (11, 37), (11, 35), (11, 36), (11, 24),
+    (12, 1), (12, 15), (12, 2), (12, 26), (12, 29), (12, 32), (12, 37), (12, 35), (12, 34), (12, 24),
+    (13, 1), (13, 15), (13, 2), (13, 19), (13, 14), (13, 20), (13, 37), (13, 35), (13, 36), (13, 24),
+    (14, 1), (14, 15), (14, 2), (14, 26), (14, 29), (14, 32), (14, 37), (14, 35), (14, 34), (14, 24),
+    (15, 1), (15, 15), (15, 2), (15, 18), (15, 33), (15, 22), (15, 37), (15, 35), (15, 34), (15, 24),
+    (16, 1), (16, 15), (16, 2), (16, 18), (16, 33), (16, 22), (16, 37), (16, 35), (16, 34), (16, 24),
+    (17, 1), (17, 15), (17, 2), (17, 38), (17, 21), (17, 30), (17, 37), (17, 35), (17, 34), (17, 24),
+    (18, 1), (18, 15), (18, 2), (18, 38), (18, 21), (18, 30), (18, 37), (18, 35), (18, 34), (18, 24),
+    (19, 1), (19, 15), (19, 2), (19, 25), (19, 28), (19, 27), (19, 37), (19, 35), (19, 34), (19, 24),
+    (20, 1), (20, 15), (20, 2), (20, 25), (20, 28), (20, 27), (20, 37), (20, 35), (20, 34), (20, 24)
 ON CONFLICT (id_cardapio, id_prato) DO NOTHING;
 
+-- consumos e avaliações nos cardápios
+INSERT INTO consumo (id_consumo, id_usuario, id_cardapio, id_rest, data_hora_entrada) VALUES
+    (17, 1, 7,  3, TIMESTAMP '2026-11-18 11:35:00'),
+    (18, 6, 7,  1, TIMESTAMP '2026-11-18 12:10:00'),
+    (19, 2, 8,  2, TIMESTAMP '2026-11-18 12:18:00'),
+    (20, 8, 11, 3, TIMESTAMP '2026-11-19 11:50:00'),
+    (21, 3, 12, 2, TIMESTAMP '2026-11-19 12:32:00'),
+    (22, 4, 14, 2, TIMESTAMP '2026-11-19 19:20:00')
+ON CONFLICT (id_consumo) DO NOTHING;
+
+INSERT INTO feedback (id_feedback, nota, comentario, data_envio, id_consumo)
+SELECT
+    v.id_feedback,
+    v.nota,
+    v.comentario,
+    c.data_hora_entrada + v.atraso,
+    c.id_consumo
+FROM (VALUES
+    (13, 5, 'Frango campeiro excelente no Anglo.',        17, INTERVAL '11 minutes'),
+    (14, 4, 'Boa temperatura e apresentação dos pratos.', 18, INTERVAL '9 minutes'),
+    (15, 5, 'Strogonoff muito bom, fila rápida.',         19, INTERVAL '10 minutes'),
+    (16, 4, 'Carreteiro bem temperado.',                  20, INTERVAL '14 minutes'),
+    (17, 3, 'Polenta boa, mas fila cheia após 12h30.',    21, INTERVAL '17 minutes')
+) AS v(id_feedback, nota, comentario, id_consumo, atraso)
+JOIN consumo AS c ON c.id_consumo = v.id_consumo
+ON CONFLICT (id_feedback) DO NOTHING;
+
+-- ajusta as sequências para que próximos cadastros automáticos continuem do maior ID
 SELECT setval(pg_get_serial_sequence('usuario', 'id_usuario'), (SELECT MAX(id_usuario) FROM usuario), true);
 SELECT setval(pg_get_serial_sequence('restaurante', 'id_rest'), (SELECT MAX(id_rest) FROM restaurante), true);
 SELECT setval(pg_get_serial_sequence('ingrediente', 'id_ingrediente'), (SELECT MAX(id_ingrediente) FROM ingrediente), true);

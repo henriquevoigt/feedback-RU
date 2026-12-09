@@ -7,11 +7,15 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Acesso ao banco para a aba de catraca e avaliações. */
 public class ConsumoFeedbackDAO {
+
+    private static final DateTimeFormatter FORMATO_DATA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FORMATO_DATA_HORA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     public record ComboItem(int id, String label) {
         @Override
@@ -20,18 +24,78 @@ public class ConsumoFeedbackDAO {
         }
     }
 
-    /** Lista usuários com sua especialização para o seletor de simulação da catraca. */
+    /** Cadastra um novo usuário e suas especializações (aluno e/ou servidor) em transação. */
+    public int inserirUsuario(String nome, String email, String matricula, String siape) throws SQLException {
+        String mat = matricula == null ? "" : matricula.trim();
+        String siap = siape == null ? "" : siape.trim();
+        if (mat.isEmpty() && siap.isEmpty()) {
+            throw new SQLException("Informe ao menos a matrícula (Aluno) ou o SIAPE (Servidor).");
+        }
+
+        String sqlUsuario = "INSERT INTO usuario (nome, email) VALUES (?, ?) RETURNING id_usuario";
+        String sqlAluno = "INSERT INTO aluno (id_usuario, matricula) VALUES (?, ?)";
+        String sqlServidor = "INSERT INTO servidor (id_usuario, siape) VALUES (?, ?)";
+
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                int idGerado;
+                try (PreparedStatement psUser = conn.prepareStatement(sqlUsuario)) {
+                    psUser.setString(1, nome.trim());
+                    psUser.setString(2, email.trim());
+                    try (ResultSet rs = psUser.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new SQLException("O PostgreSQL não retornou o ID do usuário criado.");
+                        }
+                        idGerado = rs.getInt(1);
+                    }
+                }
+
+                if (!mat.isEmpty()) {
+                    try (PreparedStatement psAluno = conn.prepareStatement(sqlAluno)) {
+                        psAluno.setInt(1, idGerado);
+                        psAluno.setString(2, mat);
+                        psAluno.executeUpdate();
+                    }
+                }
+
+                if (!siap.isEmpty()) {
+                    try (PreparedStatement psServidor = conn.prepareStatement(sqlServidor)) {
+                        psServidor.setInt(1, idGerado);
+                        psServidor.setString(2, siap);
+                        psServidor.executeUpdate();
+                    }
+                }
+
+                conn.commit();
+                return idGerado;
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        }
+    }
+
+    /** Lista usuários com todas as suas especializações (modelo t, c) para o seletor da catraca. */
     public List<ComboItem> listarUsuariosCombo() throws SQLException {
         String sql = """
             SELECT
                 u.id_usuario,
                 u.nome,
-                CASE
-                    WHEN a.id_usuario IS NOT NULL THEN 'Aluno - matrícula ' || a.matricula
-                    WHEN s.id_usuario IS NOT NULL THEN 'Servidor - SIAPE ' || s.siape
-                    WHEN ad.id_usuario IS NOT NULL THEN 'Nutricionista - CRN ' || ad.crn
-                    ELSE 'Usuário'
-                END AS perfil
+                COALESCE(
+                    NULLIF(
+                        CONCAT_WS(
+                            ' + ',
+                            CASE WHEN a.id_usuario IS NOT NULL THEN 'Aluno (mat. ' || a.matricula || ')' END,
+                            CASE WHEN s.id_usuario IS NOT NULL THEN 'Servidor (SIAPE ' || s.siape || ')' END,
+                            CASE WHEN ad.id_usuario IS NOT NULL THEN 'Nutricionista (CRN ' || ad.crn || ')' END
+                        ),
+                        ''
+                    ),
+                    'Usuário'
+                ) AS perfil
             FROM usuario AS u
             LEFT JOIN aluno AS a ON a.id_usuario = u.id_usuario
             LEFT JOIN servidor AS s ON s.id_usuario = u.id_usuario
@@ -68,7 +132,12 @@ public class ConsumoFeedbackDAO {
             while (rs.next()) {
                 itens.add(new ComboItem(
                     rs.getInt("id_cardapio"),
-                    String.format("#%d — %s — %s", rs.getInt("id_cardapio"), rs.getDate("data"), rs.getString("turno"))
+                    String.format(
+                        "#%d — %s — %s",
+                        rs.getInt("id_cardapio"),
+                        rs.getDate("data").toLocalDate().format(FORMATO_DATA_BR),
+                        rs.getString("turno")
+                    )
                 ));
             }
         }
@@ -155,9 +224,9 @@ public class ConsumoFeedbackDAO {
                     rs.getInt("id_consumo"),
                     rs.getString("usuario"),
                     rs.getString("restaurante"),
-                    rs.getDate("data_cardapio").toString(),
+                    rs.getDate("data_cardapio").toLocalDate().format(FORMATO_DATA_BR),
                     rs.getString("turno"),
-                    rs.getTimestamp("data_hora_entrada").toString(),
+                    rs.getTimestamp("data_hora_entrada").toLocalDateTime().format(FORMATO_DATA_HORA_BR),
                     rs.getObject("nota"),
                     rs.getString("comentario"),
                     rs.getString("situacao")

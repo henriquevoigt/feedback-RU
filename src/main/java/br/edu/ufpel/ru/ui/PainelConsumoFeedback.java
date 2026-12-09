@@ -5,6 +5,7 @@ import br.edu.ufpel.ru.dao.ConsumoFeedbackDAO.ComboItem;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -77,8 +78,6 @@ public class PainelConsumoFeedback extends JPanel {
 
         btnSalvarFeedback.addActionListener(e -> salvarFeedback());
         btnTestarGatilho.addActionListener(e -> testarGatilho());
-
-        carregarDados(false);
     }
 
     private JPanel criarAreaDeTrabalho() {
@@ -98,8 +97,14 @@ public class PainelConsumoFeedback extends JPanel {
 
         gbc.gridx = 0; gbc.gridy = 0;
         painel.add(new JLabel("Aluno/servidor:"), gbc);
+        JPanel panelUsuario = new JPanel(new BorderLayout(4, 0));
+        panelUsuario.add(cbUsuario, BorderLayout.CENTER);
+        JButton btnNovoUsuario = new JButton("+ Usuário");
+        btnNovoUsuario.setToolTipText("Cadastrar novo Aluno e/ou Servidor");
+        btnNovoUsuario.addActionListener(e -> cadastrarUsuarioDialog());
+        panelUsuario.add(btnNovoUsuario, BorderLayout.EAST);
         gbc.gridx = 1; gbc.weightx = 1;
-        painel.add(cbUsuario, gbc);
+        painel.add(panelUsuario, gbc);
 
         gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0;
         painel.add(new JLabel("Cardápio:"), gbc);
@@ -180,6 +185,114 @@ public class PainelConsumoFeedback extends JPanel {
         rodape.add(lblStatus, BorderLayout.CENTER);
         rodape.add(btnAtualizar, BorderLayout.EAST);
         return rodape;
+    }
+
+    private void cadastrarUsuarioDialog() {
+        JTextField txtNome = new JTextField(22);
+        JTextField txtEmail = new JTextField(22);
+        JCheckBox chkAluno = new JCheckBox("Aluno (Matrícula)", true);
+        JTextField txtMatricula = new JTextField(16);
+        JCheckBox chkServidor = new JCheckBox("Servidor (SIAPE)", false);
+        JTextField txtSiape = new JTextField(16);
+        txtSiape.setEnabled(false);
+
+        chkAluno.addActionListener(e -> {
+            txtMatricula.setEnabled(chkAluno.isSelected());
+            if (!chkAluno.isSelected()) {
+                txtMatricula.setText("");
+            }
+        });
+        chkServidor.addActionListener(e -> {
+            txtSiape.setEnabled(chkServidor.isSelected());
+            if (!chkServidor.isSelected()) {
+                txtSiape.setText("");
+            }
+        });
+
+        JPanel panel = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(4, 4, 4, 4);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        gbc.gridx = 0; gbc.gridy = 0;
+        panel.add(new JLabel("Nome completo:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1;
+        panel.add(txtNome, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0;
+        panel.add(new JLabel("E-mail institucional:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1;
+        panel.add(txtEmail, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0;
+        panel.add(chkAluno, gbc);
+        gbc.gridx = 1; gbc.weightx = 1;
+        panel.add(txtMatricula, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 3; gbc.weightx = 0;
+        panel.add(chkServidor, gbc);
+        gbc.gridx = 1; gbc.weightx = 1;
+        panel.add(txtSiape, gbc);
+
+        JLabel dica = new JLabel("Marque um ou ambos os vínculos (especialização compartilhada t, c).");
+        dica.setFont(new Font("SansSerif", Font.ITALIC, 11));
+        gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 2;
+        panel.add(dica, gbc);
+
+        int res = JOptionPane.showConfirmDialog(
+            this,
+            panel,
+            "Cadastrar Usuário (Aluno / Servidor)",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE
+        );
+
+        if (res != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        String nome = txtNome.getText().trim();
+        String email = txtEmail.getText().trim();
+        String matricula = chkAluno.isSelected() ? txtMatricula.getText().trim() : "";
+        String siape = chkServidor.isSelected() ? txtSiape.getText().trim() : "";
+
+        if (nome.isEmpty() || email.isEmpty()) {
+            mostrarAviso("Preencha o nome e o e-mail institucional.");
+            return;
+        }
+        if (!chkAluno.isSelected() && !chkServidor.isSelected()) {
+            mostrarAviso("Marque pelo menos um vínculo (Aluno ou Servidor).");
+            return;
+        }
+        if (chkAluno.isSelected() && matricula.isEmpty()) {
+            mostrarAviso("Informe a matrícula do aluno.");
+            return;
+        }
+        if (chkServidor.isSelected() && siape.isEmpty()) {
+            mostrarAviso("Informe o SIAPE do servidor.");
+            return;
+        }
+
+        try {
+            int idUsuario = dao.inserirUsuario(nome, email, matricula, siape);
+            carregarDados(false);
+            selecionarUsuarioNoCombo(idUsuario);
+            lblStatus.setText("Usuário #" + idUsuario + " (" + nome + ") cadastrado com sucesso.");
+            lblStatus.setForeground(new Color(0, 110, 0));
+        } catch (SQLException ex) {
+            mostrarErro("Não foi possível cadastrar o usuário", ex);
+        }
+    }
+
+    private void selecionarUsuarioNoCombo(int idUsuario) {
+        for (int i = 0; i < cbUsuario.getItemCount(); i++) {
+            ComboItem item = cbUsuario.getItemAt(i);
+            if (item != null && item.id() == idUsuario) {
+                cbUsuario.setSelectedIndex(i);
+                return;
+            }
+        }
     }
 
     private void registrarConsumo() {

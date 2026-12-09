@@ -1,6 +1,7 @@
 package br.edu.ufpel.ru.ui;
 
 import br.edu.ufpel.ru.dao.CatalogoCardapioDAO;
+import br.edu.ufpel.ru.dao.CatalogoCardapioDAO.CardapioDetalhado;
 import br.edu.ufpel.ru.dao.CatalogoCardapioDAO.ComboItem;
 
 import javax.swing.BorderFactory;
@@ -23,7 +24,10 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.Collections;
 import java.util.List;
 
 /* aba 1, henrique
@@ -32,7 +36,11 @@ realiza operações de INSERT, UPDATE e SELECT com JOIN no PostgreSQL */
 
 public class PainelCardapio extends JPanel {
 
+    private static final DateTimeFormatter FORMATO_DATA_BR =
+        DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+
     private final CatalogoCardapioDAO dao = new CatalogoCardapioDAO();
+    private List<CardapioDetalhado> cardapiosAtuais = Collections.emptyList();
 
     // Componentes da Sub-aba 1: Pratos e Ingredientes
     private final JTextField txtIdPrato = new JTextField(6);
@@ -53,7 +61,7 @@ public class PainelCardapio extends JPanel {
 
     // cardápios, contém e oferece
     private final JTextField txtIdCardapio = new JTextField(6);
-    private final JTextField txtDataCardapio = new JTextField(LocalDate.now().toString(), 10);
+    private final JTextField txtDataCardapio = new JTextField(LocalDate.now().format(FORMATO_DATA_BR), 10);
     private final JComboBox<String> cbTurnoCardapio = new JComboBox<>(new String[]{"Almoço", "Jantar"});
     private final JComboBox<ComboItem> cbAdminCardapio = new JComboBox<>();
 
@@ -215,7 +223,7 @@ public class PainelCardapio extends JPanel {
         formCardapio.add(txtIdCardapio, gbc);
 
         gbc.gridx = 0; gbc.gridy = 1;
-        formCardapio.add(new JLabel("Data (AAAA-MM-DD):"), gbc);
+        formCardapio.add(new JLabel("Data (dd/mm/aaaa):"), gbc);
         gbc.gridx = 1;
         formCardapio.add(txtDataCardapio, gbc);
 
@@ -244,7 +252,7 @@ public class PainelCardapio extends JPanel {
         btnAtualizarCardapio.addActionListener(e -> acaoAtualizarCardapio());
         btnLimparCardapio.addActionListener(e -> {
             txtIdCardapio.setText("");
-            txtDataCardapio.setText(LocalDate.now().toString());
+            txtDataCardapio.setText(LocalDate.now().format(FORMATO_DATA_BR));
             tabelaCardapios.clearSelection();
         });
 
@@ -302,9 +310,13 @@ public class PainelCardapio extends JPanel {
         tabelaCardapios.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && tabelaCardapios.getSelectedRow() != -1) {
                 int row = tabelaCardapios.getSelectedRow();
-                txtIdCardapio.setText(String.valueOf(modelCardapios.getValueAt(row, 0)));
-                txtDataCardapio.setText(String.valueOf(modelCardapios.getValueAt(row, 1)));
-                cbTurnoCardapio.setSelectedItem(String.valueOf(modelCardapios.getValueAt(row, 2)));
+                if (row >= 0 && row < cardapiosAtuais.size()) {
+                    CardapioDetalhado selecionado = cardapiosAtuais.get(row);
+                    txtIdCardapio.setText(String.valueOf(selecionado.idCardapio()));
+                    txtDataCardapio.setText(selecionado.data().format(FORMATO_DATA_BR));
+                    cbTurnoCardapio.setSelectedItem(selecionado.turno());
+                    selecionarItemNoCombo(cbAdminCardapio, selecionado.idAdmin());
+                }
             }
         });
 
@@ -403,13 +415,13 @@ public class PainelCardapio extends JPanel {
             return;
         }
         try {
-            LocalDate data = LocalDate.parse(txtDataCardapio.getText().trim());
+            LocalDate data = parseDataCardapio(txtDataCardapio.getText());
             String turno = (String) cbTurnoCardapio.getSelectedItem();
             dao.inserirCardapio(data, turno, admin.id());
             recarregarTudo();
             JOptionPane.showMessageDialog(this, "Cardápio criado com sucesso!");
         } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(this, "Formato de data inválido. Use AAAA-MM-DD (ex: 2026-11-18).", "Erro", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Formato de data inválido. Use dd/mm/aaaa (ex: 18/11/2026).", "Erro", JOptionPane.ERROR_MESSAGE);
         } catch (SQLException ex) {
             mostrarErroSQL("Erro ao criar cardápio", ex);
         }
@@ -428,13 +440,13 @@ public class PainelCardapio extends JPanel {
         }
         try {
             int idCardapio = Integer.parseInt(idStr);
-            LocalDate data = LocalDate.parse(txtDataCardapio.getText().trim());
+            LocalDate data = parseDataCardapio(txtDataCardapio.getText());
             String turno = (String) cbTurnoCardapio.getSelectedItem();
             dao.atualizarCardapio(idCardapio, data, turno, admin.id());
             recarregarTudo();
             JOptionPane.showMessageDialog(this, "Cardápio #" + idCardapio + " atualizado com sucesso!");
         } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(this, "Data inválida. Use o formato AAAA-MM-DD.", "Erro", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Data inválida. Use o formato dd/mm/aaaa (ex: 18/11/2026).", "Erro", JOptionPane.ERROR_MESSAGE);
         } catch (SQLException ex) {
             mostrarErroSQL("Erro ao atualizar cardápio", ex);
         }
@@ -525,9 +537,18 @@ public class PainelCardapio extends JPanel {
                 modelPratos.addRow(row);
             }
 
+            cardapiosAtuais = dao.listarCardapiosDetalhados();
             modelCardapios.setRowCount(0);
-            for (Object[] row : dao.listarCardapiosDetalhados()) {
-                modelCardapios.addRow(row);
+            for (CardapioDetalhado c : cardapiosAtuais) {
+                modelCardapios.addRow(new Object[]{
+                    c.idCardapio(),
+                    c.data().format(FORMATO_DATA_BR),
+                    c.turno(),
+                    c.nutricionista(),
+                    c.restaurantes(),
+                    c.pratos(),
+                    c.caloriasTotais()
+                });
             }
 
             // combos
@@ -540,6 +561,24 @@ public class PainelCardapio extends JPanel {
 
         } catch (SQLException ex) {
             mostrarErroSQL("Não foi possível carregar os dados do PostgreSQL.\nVerifique se a conexão (Tailscale / db.properties) e as tabelas (01_ddl_schema.sql) estão ativas.", ex);
+        }
+    }
+
+    private static LocalDate parseDataCardapio(String texto) {
+        String valor = texto.trim();
+        if (valor.contains("/")) {
+            return LocalDate.parse(valor, FORMATO_DATA_BR);
+        }
+        return LocalDate.parse(valor);
+    }
+
+    private void selecionarItemNoCombo(JComboBox<ComboItem> combo, int id) {
+        for (int i = 0; i < combo.getItemCount(); i++) {
+            ComboItem item = combo.getItemAt(i);
+            if (item != null && item.id() == id) {
+                combo.setSelectedIndex(i);
+                return;
+            }
         }
     }
 

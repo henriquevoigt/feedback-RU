@@ -1,8 +1,7 @@
--- script 04: consultas SQL
--- requisito: mínimo de 6 consultas, sendo no mínimo 4 delas contendo JOIN
+-- requisito mínimo de 6 consultas, sendo no mínimo 4 delas com JOIN
 
--- CONSULTA 1 (com join) henrique
--- catálogo nutricional de pratos com a lista de ingredientes utilizados em cada prato.
+-- consulta 1 (com join) henrique
+-- catálogo de pratos com a lista de ingredientes utilizados em cada prato
 -- tabelas: prato, utiliza, ingrediente (3 tabelas com JOIN)
 
 SELECT
@@ -16,8 +15,8 @@ LEFT JOIN ingrediente i ON i.id_ingrediente = u.id_ingrediente
 GROUP BY p.id_prato, p.nome, p.calorias
 ORDER BY p.nome;
 
--- CONSULTA 2 (com join) henrique
--- detalhamento completo dos cardápios planejados: data, turno, nutricionista responsável (nome e CRN), unidades do RU que oferecem o cardápio, pratos que compõem a refeição e soma total de calorias do cardápio.
+-- consulta 2 (com join) henrique
+-- detalhamento completo dos cardápios
 -- tabelas: cardapio, admin, usuario, oferece, restaurante, contem, prato
 
 SELECT
@@ -57,8 +56,10 @@ SELECT
     u.id_usuario,
     u.nome AS usuario,
     CASE
+        WHEN a.id_usuario IS NOT NULL AND s.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Aluno, servidor e nutricionista'
         WHEN a.id_usuario IS NOT NULL AND s.id_usuario IS NOT NULL THEN 'Aluno e servidor'
         WHEN a.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Aluno e nutricionista'
+        WHEN s.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Servidor e nutricionista'
         WHEN a.id_usuario IS NOT NULL THEN 'Aluno'
         WHEN s.id_usuario IS NOT NULL THEN 'Servidor'
         WHEN ad.id_usuario IS NOT NULL THEN 'Nutricionista'
@@ -66,6 +67,7 @@ SELECT
     END AS perfil,
     a.matricula,
     s.siape,
+    ad.crn,
     ca.id_cardapio,
     ca.data AS data_cardapio,
     ca.turno,
@@ -92,11 +94,13 @@ ORDER BY c.data_hora_entrada DESC, c.id_consumo DESC;
 -- Usuários sem consumo também aparecem, com taxa igual a zero.
 SELECT
     u.id_usuario,
-    COALESCE(a.matricula, s.siape, ad.crn, 'Não informada') AS identificacao,
+    COALESCE(NULLIF(CONCAT_WS(' / ', a.matricula, s.siape, ad.crn), ''), 'Não informada') AS identificacao,
     u.nome AS usuario,
     CASE
+        WHEN a.id_usuario IS NOT NULL AND s.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Aluno, servidor e nutricionista'
         WHEN a.id_usuario IS NOT NULL AND s.id_usuario IS NOT NULL THEN 'Aluno e servidor'
         WHEN a.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Aluno e nutricionista'
+        WHEN s.id_usuario IS NOT NULL AND ad.id_usuario IS NOT NULL THEN 'Servidor e nutricionista'
         WHEN a.id_usuario IS NOT NULL THEN 'Aluno'
         WHEN s.id_usuario IS NOT NULL THEN 'Servidor'
         WHEN ad.id_usuario IS NOT NULL THEN 'Nutricionista'
@@ -145,7 +149,7 @@ GROUP BY c.id_cardapio, c.data, c.turno, r.nome
 ORDER BY c.data DESC, c.turno, r.nome;
 
 -- CONSULTA 6 (com join) pedro
--- análise de satisfação por faixa de horário de entrada na catraca (faixas de 30 minutos), para identificar gargalos: horários com mais entradas e notas mais baixas.
+-- análise de satisfação por faixa de horário de entrada na catraca (faixas de 30 minutos) e para identificar gargalos, horários com mais entradas e notas mais baixas.
 -- tabelas: consumo, cardapio, feedback (LEFT JOIN em feedback para contar também quem não avaliou)
  
 SELECT

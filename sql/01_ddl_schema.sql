@@ -1,4 +1,3 @@
--- Criação do banco (executar separadamente antes de conectar ao banco projeto_ru):
 -- CREATE DATABASE projeto_ru;
 
 -- limpeza pra permitir recriação limpa do esquema durante testes
@@ -48,7 +47,7 @@ CREATE TABLE admin (
         ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- CATÁLOGO ALIMENTAR E UNIDADES DO RU
+-- CATÁLOGO E UNIDADES DO RU
 
 CREATE TABLE restaurante (
     id_rest SERIAL PRIMARY KEY,
@@ -66,7 +65,7 @@ CREATE TABLE prato (
     calorias INTEGER NOT NULL CHECK (calorias >= 0)
 );
 
--- PLANEJAMENTO DE CARDÁPIOS, CONSUMO (CATRACA) E AVALIAÇÕES (FEEDBACK)
+-- PLANEJAMENTO DE CARDÁPIOS
 
 CREATE TABLE cardapio (
     id_cardapio SERIAL PRIMARY KEY,
@@ -117,8 +116,6 @@ CREATE TABLE utiliza (
 );
 
 -- CONSUMO (CATRACA) E AVALIAÇÕES (FEEDBACK)
--- A FK composta (id_cardapio, id_rest) -> oferece garante que o consumo só pode
--- ser registrado em uma unidade do RU que efetivamente ofereceu aquele cardápio.
 
 CREATE TABLE consumo (
     id_consumo        SERIAL PRIMARY KEY,
